@@ -104,7 +104,7 @@ Before the heal, the veto was checked by four independent operators (a1 to a4), 
 
 Duplicate deliveries per run (both models): 64 in total, 16 of them of the veto, with no background entries; about 146 with 5 background entries and 390 with 20. Messages per run: 163, 321 and 794.
 
-Cost of the cryptography, for scale: an Ed25519 signature took about 36 µs and a verification about 101 µs on one core of a 2.3 GHz Xeon (Node 22). Each node verifies an entry once, and each attestation once.
+Cost of the cryptography, for scale: an Ed25519 signature took about 36 µs and a verification about 101 µs on one core of a 2.3 GHz Xeon (Node 22). Each node verifies an entry's signature once, together with the roster's, and each attestation once. In the seed-1 run of the issue scenario, that came to 257 verifications across nine nodes, roughly 26 ms of processor time in total. Most of them were attestations.
 
 ## Ordering, duplicates and conflicting histories
 
