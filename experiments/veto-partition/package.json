@@ -1,0 +1,11 @@
+{
+  "name": "dk-network-veto-partition",
+  "private": true,
+  "description": "Carry one veto through a network partition: a reproducible simulation (dk-network#5).",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "start": "node run.js"
+  }
+}
