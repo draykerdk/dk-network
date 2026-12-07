@@ -30,8 +30,8 @@ function findings(replica, decision) {
 }
 
 class Executor {
-  constructor({ node, decision, deadline }) {
-    Object.assign(this, { node, decision, deadline });
+  constructor({ node, decision, deadline, context = null }) {
+    Object.assign(this, { node, decision, deadline, context });
     this.sim = node.sim;
     this.state = 'pending';
     this.refusedAt = null;
@@ -69,9 +69,11 @@ class Executor {
     this.state = 'executed';
     this.executedAt = this.sim.now;
     this.sim.trace('executed', { node: this.node.id, decision: this.decision });
+    const genesisEntry = [...this.node.replica.entries.values()].find((e) => e.kind === 'genesis');
+    const context = this.context || (genesisEntry ? genesisEntry.context : null);
     this.node.submit(signEntry(this.node.key, {
-      kind: 'execution', context: this.node.replica.get(this.node.replica.order()[0]).context,
-      decision: this.decision, grounds: null, prev: this.node.replica.prevFor(), seq: 1, signed_at: this.sim.now,
+      kind: 'execution', context,
+      decision: this.decision, grounds: null, prev: this.node.replica.prevFor(), seq: this.node.nextSeq(), signed_at: this.sim.now,
     }));
   }
 

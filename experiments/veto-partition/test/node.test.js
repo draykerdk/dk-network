@@ -128,3 +128,22 @@ test('node: an attestation that does not match the directory is ignored', () => 
   w.nodes.A1.receive('elsewhere', { t: 'entry', entry: e, atts: fake });
   assert.deepEqual(w.nodes.A1.operatorsFor(id), ['a1']);
 });
+
+test('node: a silent node cannot block acceptance when an alternate peer path exists', () => {
+  const ids = ['A1', 'A2', 'A3', 'A4'];
+  const w = world({
+    nodes: [
+      { id: 'A1', operator: 'a1' },
+      { id: 'A2', operator: 'a2', silent: true },
+      { id: 'A3', operator: 'a3' },
+      { id: 'A4', operator: 'a4' },
+      { id: 'D', operator: 'device', attests: false },
+    ],
+    links: mesh(ids).concat([['D', 'A2', LAN], ['D', 'A3', LAN]]),
+  });
+  let id;
+  w.sim.at(50, () => { const e = veto(w, 'alice', 'D', 50); id = entryId(e); w.nodes.D.submit(e); });
+  w.sim.run();
+  assert.equal(w.nodes.A1.accepted(id), true);
+  assert.deepEqual(w.nodes.A1.operatorsFor(id), ['a1', 'a3', 'a4']);
+});

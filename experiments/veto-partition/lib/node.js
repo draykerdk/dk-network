@@ -12,8 +12,8 @@ const { entryId, checkEntry, operatorOf } = require('./entry');
 const { Replica } = require('./chain');
 
 class Node {
-  constructor({ id, operator, key, attests = true, model, ctx, net, sim, threshold = 3 }) {
-    Object.assign(this, { id, operator, key, attests, ctx, net, sim, threshold });
+  constructor({ id, operator, key, attests = true, silent = false, model, ctx, net, sim, threshold = 3 }) {
+    Object.assign(this, { id, operator, key, attests, silent, ctx, net, sim, threshold });
     this.replica = new Replica({ model });
     this.atts = new Map();
     this.origin = new Map();
@@ -21,7 +21,13 @@ class Node {
     this.listeners = [];
     this.duplicates = 0;
     this.rejected = 0;
+    this.seqCounter = 0;
     net.add(this);
+  }
+
+  nextSeq() {
+    this.seqCounter += 1;
+    return this.seqCounter;
   }
 
   on(listener) { this.listeners.push(listener); }
@@ -45,11 +51,13 @@ class Node {
   }
 
   onLinkUp(peer) {
+    if (this.silent) return;
     const ids = [...this.replica.entries.keys(), ...this.replica.pending.keys()].sort();
     this.net.send(this.id, peer, { t: 'sync', ids });
   }
 
   answerSync(peer, theirs) {
+    if (this.silent) return;
     for (const id of this.replica.order()) {
       if (!theirs.has(id)) this.net.send(this.id, peer, this.message(id));
     }
@@ -119,6 +127,16 @@ class Node {
 
   store(id) {
     const entry = this.replica.get(id);
+    if (this.silent) {
+      this.sim.trace('omitted', { node: this.id, id, kind: entry.kind });
+      this.emit('added', id);
+      this.checkAccepted(id);
+      for (const released of this.replica.drainOrphans()) {
+        const rid = entryId(released);
+        if (this.replica.add(released) === 'added') this.store(rid);
+      }
+      return;
+    }
     if (this.attests) this.attestations(id).set(this.key.pub, { operator: this.operator, sig: sign(this.key, 'att:' + id) });
     this.sim.trace('stored', { node: this.id, id, kind: entry.kind });
     const origin = this.origin.get(id);

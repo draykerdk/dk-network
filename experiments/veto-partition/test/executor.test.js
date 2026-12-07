@@ -90,3 +90,17 @@ test('executor: an execution whose own history holds the veto is found as ignore
   r.add(exec);
   assert.deepEqual(findings(r, X), [{ veto: entryId(v), execution: entryId(exec), kind: 'ignored' }]);
 });
+
+test('executor: executing two decisions on the same node uses distinct sequence numbers without false equivocation', () => {
+  const w = fourNodes();
+  const Y = decisionAddress({ action: 'rotate shared backup host' });
+  const ex1 = new Executor({ node: w.nodes.E, decision: X, deadline: 300 });
+  const ex2 = new Executor({ node: w.nodes.E, decision: Y, deadline: 450 });
+  w.sim.run();
+  assert.equal(ex1.state, 'executed');
+  assert.equal(ex2.state, 'executed');
+  assert.deepEqual(w.nodes.A1.replica.conflicts(), []);
+  const executions = [...w.nodes.A1.replica.entries.values()].filter((e) => e.kind === 'execution');
+  assert.equal(executions.length, 2);
+  assert.notEqual(executions[0].seq, executions[1].seq);
+});

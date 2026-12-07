@@ -41,6 +41,15 @@ for (const model of ['linear', 'dag']) {
     assert.ok(r.times.refused < r.times.heal, 'V\' binds side B during the partition');
     assert.equal(r.converged, true);
   });
+
+  test(`scenario omission (${model}): multi-peer reconnect defeats a silent gateway node`, () => {
+    const r = runScenario('omission', { seed: 1, model });
+    assert.equal(r.outcome, 'refused');
+    assert.ok(r.times.refused > r.times.heal);
+    assert.deepEqual(r.checkedBeforeHeal, ['a1', 'a3', 'a4']);
+    assert.equal(r.converged, true);
+    assert.equal(r.ordersAgree, true);
+  });
 }
 
 test('scenario issue: the linear chain turns the offline signature into a fork, the DAG surfaces nothing', () => {

@@ -14,14 +14,7 @@
 
 const { entryId } = require('./entry');
 
-function byTimeThenId(entries) {
-  return (a, b) => {
-    const ea = entries.get(a);
-    const eb = entries.get(b);
-    if (ea.signed_at !== eb.signed_at) return ea.signed_at - eb.signed_at;
-    return a < b ? -1 : a > b ? 1 : 0;
-  };
-}
+const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 class Replica {
   constructor({ model }) {
@@ -74,12 +67,22 @@ class Replica {
   }
 
   // What a new entry signed here would name as its previous entries.
+  // Never relies on author-claimed signed_at: linear picks the deepest causal head,
+  // breaking ties deterministically by entry id.
   prevFor() {
     const heads = this.heads();
     if (this.model === 'dag') return heads;
-    const latest = heads.slice().sort(byTimeThenId(this.entries)).pop();
-    const ties = heads.filter((h) => this.entries.get(h).signed_at === this.entries.get(latest).signed_at).sort();
-    return [ties[0]];
+    let best = heads[0];
+    let bestDepth = this.ancestors(best).size;
+    for (let i = 1; i < heads.length; i++) {
+      const h = heads[i];
+      const depth = this.ancestors(h).size;
+      if (depth > bestDepth || (depth === bestDepth && h < best)) {
+        best = h;
+        bestDepth = depth;
+      }
+    }
+    return [best];
   }
 
   ancestors(id) {
@@ -94,15 +97,14 @@ class Replica {
     return seen;
   }
 
-  // Topological order; among entries that are ready together, the earlier signed_at
-  // first, then the smaller id. signed_at is the author's claim, used only to break ties.
+  // Topological order; among entries that are ready together, break ties strictly by
+  // entry id. signed_at is an untrusted author claim and never affects ordering.
   order() {
     const remaining = new Map([...this.entries.keys()].map((id) => [id, this.entries.get(id).prev.length]));
-    const compare = byTimeThenId(this.entries);
     let ready = [...remaining.keys()].filter((id) => remaining.get(id) === 0);
     const out = [];
     while (ready.length) {
-      ready.sort(compare);
+      ready.sort(byId);
       const id = ready.shift();
       out.push(id);
       for (const child of this.children.get(id)) {

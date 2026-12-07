@@ -27,7 +27,7 @@ function buildWorld({ seed, model, members, nodes, links, threshold = 3 }) {
 
   const byId = {};
   for (const n of nodes) {
-    byId[n.id] = new Node({ id: n.id, operator: n.operator, key: keys.nodes[n.id], attests: n.attests !== false, model, ctx, net, sim, threshold });
+    byId[n.id] = new Node({ id: n.id, operator: n.operator, key: keys.nodes[n.id], attests: n.attests !== false, silent: Boolean(n.silent), model, ctx, net, sim, threshold });
     byId[n.id].preload(genesis);
   }
   for (const [a, b, opts] of links) net.link(a, b, opts);

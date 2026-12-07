@@ -22,6 +22,8 @@
 // forged: the same, plus at 650 a copy of V with rewritten grounds submitted at A4.
 // equivocation: the same, plus at 500 a second device holding D's key signs another veto
 //   V' on X with V's sequence number, on side B at B2.
+// omission: A2 withholds relay and attestations (silent node); D connects to both A2 and A3
+//   (multi-peer submission), so the veto still reaches 3 independent operators on side A.
 // background: n more entries, signed at seeded times in [1, 1400] by roster members at
 //   seeded nodes, to load the chain with ordinary concurrent activity.
 
@@ -29,7 +31,7 @@ const { signEntry, entryId, decisionAddress } = require('./lib/entry');
 const { buildWorld } = require('./lib/world');
 const { Executor } = require('./lib/executor');
 
-const SCENARIOS = ['issue', 'executed-in-partition', 'forged', 'equivocation'];
+const SCENARIOS = ['issue', 'executed-in-partition', 'forged', 'equivocation', 'omission'];
 const LAN = { latency: 20, jitter: 10 };
 const WAN = { latency: 80, jitter: 30 };
 const DEVICE = { latency: 40, jitter: 20 };
@@ -61,7 +63,8 @@ function runScenario(name, { seed = 1, model = 'dag', background = 0 } = {}) {
     seed,
     model,
     members: ['D', 'N', 'P', 'M'].concat(BACKGROUND_MEMBERS),
-    nodes: A.concat(B).map((id) => ({ id, operator: id.toLowerCase() })).concat([{ id: 'D', operator: 'device', attests: false }]),
+    nodes: A.concat(B).map((id) => ({ id, operator: id.toLowerCase(), silent: name === 'omission' && id === 'A2' }))
+      .concat([{ id: 'D', operator: 'device', attests: false }]),
     links: mesh(A).concat(mesh(B), CROSS.map(([a, b]) => [a, b, WAN])),
   });
   const { sim, net, nodes } = w;
@@ -99,7 +102,10 @@ function runScenario(name, { seed = 1, model = 'dag', background = 0 } = {}) {
       nodes.B2.submit(signAt('D', 'B2', X, "V'", { grounds: { intention: 'a different account of the same veto' } }));
     });
   }
-  sim.at(T.reconnect, () => net.link('D', 'A2', DEVICE));
+  sim.at(T.reconnect, () => {
+    net.link('D', 'A2', DEVICE);
+    if (name === 'omission') net.link('D', 'A3', DEVICE);
+  });
   if (name === 'forged') {
     sim.at(T.forged, () => {
       const copy = JSON.parse(JSON.stringify(nodes.D.replica.get(V)));
@@ -156,7 +162,7 @@ function runScenario(name, { seed = 1, model = 'dag', background = 0 } = {}) {
   const checkedBeforeHeal = [...new Set(ev.filter((e) => e.type === 'stored' && isV(e) && e.t < T.heal && e.node !== 'D')
     .map((e) => nodes[e.node].operator))].sort();
 
-  const holders = Object.values(nodes);
+  const holders = Object.values(nodes).filter((n) => !n.silent);
   const idSets = holders.map((n) => [...n.replica.entries.keys()].sort().join());
   const orders = holders.map((n) => n.replica.order().join());
   const conflicts = { fork: 0, equivocation: 0 };

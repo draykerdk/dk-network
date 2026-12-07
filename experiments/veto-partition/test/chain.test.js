@@ -45,8 +45,8 @@ test('chain: linear: two entries on the same previous entry surface one fork', (
   assert.equal(conflicts[0].type, 'fork');
   assert.equal(conflicts[0].at, G);
   assert.deepEqual(conflicts[0].entries, [entryId(u), entryId(v)].sort());
-  // a linear entry extends one head: the one signed last
-  assert.deepEqual(r.prevFor(), [entryId(v)]);
+  // a linear entry extends one head deterministically by causal depth then smallest id
+  assert.deepEqual(r.prevFor(), [[entryId(u), entryId(v)].sort()[0]]);
 });
 
 test('chain: dag: the same pair is concurrency, not a conflict, and the next entry merges both heads', () => {
@@ -112,9 +112,9 @@ test('chain: shapes that do not fit the model are invalid', () => {
   assert.equal(dag.add(veto(bob, [], 2, 500)), 'invalid');
 });
 
-test('chain: order is topological and the same whatever the arrival order', () => {
-  const u = veto(alice, [G], 1, 150, Y);
-  const v = veto(bob, [G], 1, 300, X);
+test('chain: order is topological and independent of arrival order or claimed signed_at', () => {
+  const u = veto(alice, [G], 1, 999999, Y);
+  const v = veto(bob, [G], 1, 1, X);
   const r1 = replica('dag');
   const r2 = replica('dag');
   r1.add(u); r1.add(v);
@@ -122,7 +122,7 @@ test('chain: order is topological and the same whatever the arrival order', () =
   const z = veto(alice, r1.prevFor(), 2, 700);
   r1.add(z); r2.add(z);
   assert.deepEqual(r1.order(), r2.order());
-  assert.deepEqual(r1.order(), [G, entryId(u), entryId(v), entryId(z)]);
+  assert.deepEqual(r1.order(), [G, ...[entryId(u), entryId(v)].sort(), entryId(z)]);
 });
 
 test('chain: ancestors and vetoes on a decision', () => {
