@@ -1,5 +1,7 @@
 # Carrying one veto through a network partition: report
 
+> **Status:** Working research baseline toward the base MVP. This experiment and its provisional design choices are an initial step to test and implement against—not a permanent commitment. They may evolve or be replaced entirely if a stronger mechanism proves better in practice.
+
 This is the report of open function [dk-network#5](https://github.com/draykerdk/dk-network/issues/5). It covers a small experiment that anyone can rerun. A veto is signed on a disconnected device. The network splits in two. The device reconnects to one side, and the entry propagates and is checked by at least three independent nodes. Then the partition heals, and an execution layer that was about to carry out the contested action refuses it once the entry arrives. The issue asks what happens to ordering, duplicates and conflicting histories, and how long each step takes.
 
 The experiment is a simulation. No part of the Dk Network runs, and nothing here should be read as evidence that it does. What the simulation can show is how the rules written in the [UID README](https://uid.drayker.org/#the-veto-chain) ("The veto chain") and in this repository's README ("Carrying the veto chain") behave when they are carried out exactly. It also shows which of those rules need more precision before anyone can build against them.
