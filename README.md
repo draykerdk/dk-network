@@ -83,11 +83,13 @@ The network is also where members' constitutional authority has to survive. The 
 
 A useful experiment is small: a veto signed offline on one device, a partition, reconnection, and an execution layer that refuses the contested action once the entry arrives.
 
+That experiment exists as a simulation that anyone can rerun: [experiments/veto-partition](https://github.com/draykerdk/dk-network/tree/master/experiments/veto-partition). It uses real signatures, a virtual clock and a seed, so the same command gives the same result. It is not network code. The [report](https://github.com/draykerdk/dk-network/blob/master/experiments/veto-partition/REPORT.md) records what it showed and what it does not show. The veto survived the partition and bound the execution layer. Inside a partition the chain could only make an action detectable afterwards, not prevent it, and right after a heal a veto can still arrive one synchronisation round trip too late. A chain in which each entry names a single previous entry turned every offline signature into a fork for human review. Entries that name every head their signer knew kept the same guarantees without those false conflicts. That is offered as an input to the specification of an entry in [UID](https://uid.drayker.org).
+
 ## Stages
 
 The stages follow Drayker's [direction](https://drayker.org/direction/), where each phase is measured by what works rather than by its date.
 
-**Today.** No part of the network runs. What exists is this specification, the [veto chain](https://uid.drayker.org/#the-veto-chain) as a requirement, and the open functions that test pieces of it.
+**Today.** No part of the network runs. What exists is this specification, the [veto chain](https://uid.drayker.org/#the-veto-chain) as a requirement, a [simulation of one veto carried through a partition](https://github.com/draykerdk/dk-network/tree/master/experiments/veto-partition), and the open functions that test other pieces of it.
 
 **Version 0.1.** A test network built by adapting existing distributed-computing protocols to the needs of the first platform, running on volunteers' computers, on devices that use Drayker applications and on idle servers offered by members. If it evolves far enough to meet the requirements, it can serve as the test network of the final architecture or even become the main network. Shared computing sites are added where capacity falls short.
 

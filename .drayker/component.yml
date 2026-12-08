@@ -31,10 +31,12 @@ component:
     - distributed-support
   implementation:
     level: none
-    scope: The heterogeneous 3-tier architecture and network plane specifications are documented; no code for routing or peer discovery exists yet.
+    scope: The heterogeneous 3-tier architecture and network plane specifications are documented; no code for routing or peer discovery exists yet. One reproducible simulation carries a veto of the veto chain through a network partition (experiments/veto-partition); it is an experiment, not network code.
     evidence:
       - type: document
         ref: README.md
+      - type: test
+        ref: experiments/veto-partition/REPORT.md
   risks:
     - Underestimating bandwidth and compute requirements for large-scale training workloads.
     - Latency overhead across high-redundancy consensus checks.
@@ -44,4 +46,4 @@ component:
   source_of_truth:
     repository: https://github.com/draykerdk/dk-network
     path: README.md
-  last_reviewed: "2026-10-21"
+  last_reviewed: "2026-12-06"
